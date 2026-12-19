@@ -1,16 +1,19 @@
 #!/sbin/openrc-run
-# Copyright 2022 Gentoo Authors
+# Copyright 2022-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 description="Headscale Server daemon"
 command="/usr/bin/headscale"
-user="${HEADSCALE_USER}:${HEADSCALE_GROUP}"
+command_user="${HEADSCALE_USER}:${HEADSCALE_GROUP}"
+command_args="${HEADSCALE_OPTIONS}"
 directory="/var/lib/headscale"
 output_log="/var/log/headscale.log"
 error_log="/var/log/headscale.log"
+supervisor="supervise-daemon"
+retry="${retry:-SIGTERM/30/SIGKILL/5}"
+respawn_delay="10"
+respawn_max="0"
 private_key="/var/lib/headscale/private.key"
-
-start_stop_daemon_args="--user \"${user}\" ${HEADSCALE_OPTIONS} --background"
 
 depend() {
 	need net
@@ -23,13 +26,13 @@ start_pre() {
 		return 1
 	fi
 
-	checkpath -d -m 700 -o "${user}" /run/headscale /var/lib/headscale
-	checkpath -f -m 600 -o "${user}" \
+	checkpath -d -m 700 -o "${command_user}" /run/headscale /var/lib/headscale
+	checkpath -f -m 600 -o "${command_user}" \
 		/var/lib/headscale/db.sqlite \
 		/var/log/headscale.log \
 		/etc/headscale/config.yaml
 
 	if [ -f ${private_key} ]; then
-		checkpath -f -m 600 -o "${user}" ${private_key}
+		checkpath -f -m 600 -o "${command_user}" ${private_key}
 	fi
 }

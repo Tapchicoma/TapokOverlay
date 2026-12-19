@@ -21,8 +21,8 @@ SLOT="0"
 KEYWORDS="~amd64 ~x86"
 
 RDEPEND="
-	 >=app-crypt/certbot-${PV}-r2[${PYTHON_USEDEP}]
-	 >=dev-python/digitalocean-1.11-r0[${PYTHON_USEDEP}]
+	>=app-crypt/certbot-${PV%%-r*}[${PYTHON_USEDEP}]
+	>=dev-python/digitalocean-1.15[${PYTHON_USEDEP}]
 "
 
 distutils_enable_sphinx docs dev-python/alabaster

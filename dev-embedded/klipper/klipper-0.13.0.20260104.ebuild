@@ -46,21 +46,22 @@ BDEPEND="${PYTHON_DEPS}"
 src_unpack() {
 	default
 
-	mkdir "${S}"
+	mkdir "${S}" || die
 	mv "${WORKDIR}"/klipper-${COMMIT_HASH}/* "${S}"/ || die
 	rm -r "${WORKDIR}"/klipper-${COMMIT_HASH} || die
 
 	if use eddy-ng; then
-		cp "${WORKDIR}/eddy-ng-${EDDY_NG_COMMIT_HASH}/eddy-ng/sensor_ldc1612_ng.c" "${S}/src/"
-
-		cp "${WORKDIR}/eddy-ng-${EDDY_NG_COMMIT_HASH}/probe_eddy_ng.py" "${S}/klippy/extras/"
-		cp "${WORKDIR}/eddy-ng-${EDDY_NG_COMMIT_HASH}/ldc1612_ng.py" "${S}/klippy/extras/"
+		local eddy_ng="${WORKDIR}/eddy-ng-${EDDY_NG_COMMIT_HASH}"
+		cp "${eddy_ng}/eddy-ng/sensor_ldc1612_ng.c" "${S}/src/" || die
+		cp "${eddy_ng}"/probe_eddy_ng.py "${S}/klippy/extras/" || die
+		cp "${eddy_ng}"/ldc1612_ng.py "${S}/klippy/extras/" || die
 	fi
 
 	if use tmc-autotune; then
-		cp "${WORKDIR}/klipper_tmc_autotune-${TMC_AUTOTUNE_COMMIT_HASH}/autotune_tmc.py" "${S}/klippy/extras/"
-		cp "${WORKDIR}/klipper_tmc_autotune-${TMC_AUTOTUNE_COMMIT_HASH}/motor_constants.py" "${S}/klippy/extras/"
-		cp "${WORKDIR}/klipper_tmc_autotune-${TMC_AUTOTUNE_COMMIT_HASH}/motor_database.cfg" "${S}/klippy/extras/"
+		local tmc="${WORKDIR}/klipper_tmc_autotune-${TMC_AUTOTUNE_COMMIT_HASH}"
+		cp "${tmc}"/autotune_tmc.py "${S}/klippy/extras/" || die
+		cp "${tmc}"/motor_constants.py "${S}/klippy/extras/" || die
+		cp "${tmc}"/motor_database.cfg "${S}/klippy/extras/" || die
 	fi
 }
 
@@ -87,7 +88,8 @@ src_prepare() {
 
 src_compile() {
 	# Trigger building native helper
-	PYTHONPATH="$(pwd)/klippy" python -c "import chelper; chelper.get_ffi()"
+	PYTHONPATH="$(pwd)/klippy" python -c "import chelper; chelper.get_ffi()" ||
+		die "failed to build the native cffi helper (chelper)"
 }
 
 src_install() {

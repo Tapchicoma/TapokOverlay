@@ -5,6 +5,10 @@
     <email>egorr.berd@gmail.com</email>
     <name>Yahor Berdnikau</name>
   </maintainer>
+  <use>
+    <flag name="mqtt">Enable the [mqtt] component (dev-python/paho-mqtt)</flag>
+    <flag name="zeroconf">Enable the [zeroconf] mDNS component (dev-python/zeroconf)</flag>
+  </use>
   <upstream>
     <remote-id type="github">Arksine/moonraker</remote-id>
   </upstream>

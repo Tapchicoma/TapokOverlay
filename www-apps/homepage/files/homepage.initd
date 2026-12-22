@@ -1,0 +1,27 @@
+#!/sbin/openrc-run
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+description="Homepage dashboard"
+command="/usr/bin/node"
+command_args="/usr/share/homepage/server.js"
+command_user="${HOMEPAGE_USER:-homepage}:${HOMEPAGE_GROUP:-homepage}"
+directory="/usr/share/homepage"
+supervisor="supervise-daemon"
+respawn_delay="10"
+respawn_max="0"
+
+export NODE_ENV="production"
+export HOMEPAGE_CONFIG_DIR="${HOMEPAGE_CONFIG_DIR:-/etc/homepage}"
+export LOGS_DIR="${HOMEPAGE_LOGS_DIR:-/var/log/homepage}"
+export HOSTNAME="${HOMEPAGE_HOSTNAME:-0.0.0.0}"
+export PORT="${HOMEPAGE_PORT:-3000}"
+
+depend() {
+	need net
+}
+
+start_pre() {
+	checkpath -d -m 750 -o "${command_user}" \
+		"${HOMEPAGE_CONFIG_DIR}" "${HOMEPAGE_LOGS_DIR:-/var/log/homepage}"
+}

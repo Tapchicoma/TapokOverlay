@@ -1,0 +1,19 @@
+--- a/src/utils/logger.js
++++ b/src/utils/logger.js
+@@ -41,6 +41,7 @@
+ function getFileLogger() {
+   const settings = getSettings();
+   const logpath = settings.logpath || CONF_DIR;
++  const logsDir = process.env.LOGS_DIR || `${logpath}/logs`;
+ 
+   return new winston.transports.File({
+     format: winston.format.combine(
+@@ -49,7 +50,7 @@
+       winston.format.timestamp(),
+       winston.format.printf(messageFormatter),
+     ),
+-    filename: `${logpath}/logs/homepage.log`,
++    filename: `${logsDir}/homepage.log`,
+     maxsize: 10 * 1024 * 1024,
+     maxFiles: 5,
+     tailable: true,

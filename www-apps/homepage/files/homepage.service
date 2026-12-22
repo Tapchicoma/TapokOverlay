@@ -1,0 +1,27 @@
+[Unit]
+Description=Homepage dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=homepage
+Group=homepage
+WorkingDirectory=/usr/share/homepage
+Environment=NODE_ENV=production
+Environment=HOMEPAGE_CONFIG_DIR=/etc/homepage
+Environment=LOGS_DIR=/var/log/homepage
+Environment=HOSTNAME=0.0.0.0
+Environment=PORT=3000
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+
+# Optional security enhancements
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/etc/homepage /var/log/homepage
+
+[Install]
+WantedBy=multi-user.target

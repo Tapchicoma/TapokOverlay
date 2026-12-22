@@ -1,0 +1,13 @@
+# User and group the dashboard runs as
+HOMEPAGE_USER="homepage"
+HOMEPAGE_GROUP="homepage"
+
+# Address and port the dashboard listens on
+HOMEPAGE_HOSTNAME="0.0.0.0"
+HOMEPAGE_PORT="3000"
+
+# Directory with homepage's YAML configuration files
+HOMEPAGE_CONFIG_DIR="/etc/homepage"
+
+# Directory for the application log (created if missing)
+HOMEPAGE_LOGS_DIR="/var/log/homepage"

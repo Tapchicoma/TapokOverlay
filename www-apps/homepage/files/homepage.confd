@@ -6,6 +6,11 @@ HOMEPAGE_GROUP="homepage"
 HOMEPAGE_HOSTNAME="0.0.0.0"
 HOMEPAGE_PORT="3000"
 
+# Comma-separated (no spaces) list of hosts additionally allowed to
+# reach the dashboard, e.g. "gethomepage.dev,192.168.1.2:3000".
+# Empty keeps the default.
+HOMEPAGE_ALLOWED_HOSTS=""
+
 # Directory with homepage's YAML configuration files
 HOMEPAGE_CONFIG_DIR="/etc/homepage"
 

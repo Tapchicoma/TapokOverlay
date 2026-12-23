@@ -16,6 +16,7 @@ export HOMEPAGE_CONFIG_DIR="${HOMEPAGE_CONFIG_DIR:-/etc/homepage}"
 export LOGS_DIR="${HOMEPAGE_LOGS_DIR:-/var/log/homepage}"
 export HOSTNAME="${HOMEPAGE_HOSTNAME:-0.0.0.0}"
 export PORT="${HOMEPAGE_PORT:-3000}"
+export HOMEPAGE_ALLOWED_HOSTS="${HOMEPAGE_ALLOWED_HOSTS:-}"
 
 depend() {
 	need net

@@ -125,4 +125,7 @@ pkg_postinst() {
 	elog "The dashboard listens on 0.0.0.0:3000 by default - adjust"
 	elog "${EROOT}/etc/conf.d/homepage (OpenRC) or use a systemd drop-in"
 	elog "to change the bind address, port or log directory."
+	elog "Access from hosts other than localhost requires listing them"
+	elog "(comma-separated, without spaces) in HOMEPAGE_ALLOWED_HOSTS;"
+	elog "see https://gethomepage.dev/installation/ for details."
 }

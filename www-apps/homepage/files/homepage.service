@@ -14,6 +14,17 @@ Environment=HOSTNAME=0.0.0.0
 Environment=PORT=3000
 # Override via a drop-in to allow hosts other than localhost.
 Environment=HOMEPAGE_ALLOWED_HOSTS=
+# Optional sign-in settings - see https://gethomepage.dev/installation/ for details.
+Environment=HOMEPAGE_AUTH_ENABLED=
+Environment=HOMEPAGE_AUTH_SECRET=
+Environment=HOMEPAGE_AUTH_PASSWORD=
+Environment=HOMEPAGE_EXTERNAL_URL=
+Environment=HOMEPAGE_OIDC_ISSUER=
+Environment=HOMEPAGE_OIDC_CLIENT_ID=
+Environment=HOMEPAGE_OIDC_CLIENT_SECRET=
+Environment=HOMEPAGE_OIDC_NAME=
+Environment=HOMEPAGE_OIDC_SCOPE=
+Environment=HOMEPAGE_OIDC_AUTO_LOGIN=
 ExecStart=/usr/bin/node server.js
 Restart=on-failure
 RestartSec=5

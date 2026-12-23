@@ -11,6 +11,29 @@ HOMEPAGE_PORT="3000"
 # Empty keeps the default.
 HOMEPAGE_ALLOWED_HOSTS=""
 
+# Optional sign-in settings
+# Set HOMEPAGE_AUTH_ENABLED="true" to require a sign-in: password login is
+# the default (HOMEPAGE_AUTH_PASSWORD plus HOMEPAGE_AUTH_SECRET), while
+# supplying all of HOMEPAGE_OIDC_ISSUER, HOMEPAGE_OIDC_CLIENT_ID and
+# HOMEPAGE_OIDC_CLIENT_SECRET below switches to OpenID Connect.
+# See https://gethomepage.dev/installation/ for details.
+HOMEPAGE_AUTH_ENABLED=""
+HOMEPAGE_AUTH_SECRET=""
+HOMEPAGE_AUTH_PASSWORD=""
+HOMEPAGE_EXTERNAL_URL=""
+
+# Optional OpenID Connect settings; they override password login once all
+# three of ISSUER, CLIENT_ID and CLIENT_SECRET are set.
+HOMEPAGE_OIDC_ISSUER=""
+HOMEPAGE_OIDC_CLIENT_ID=""
+HOMEPAGE_OIDC_CLIENT_SECRET=""
+# Provider display name (default: "Homepage OIDC")
+HOMEPAGE_OIDC_NAME=""
+# Requested scopes (default: "openid email profile")
+HOMEPAGE_OIDC_SCOPE=""
+# "true" skips the sign-in page and redirects straight to the provider
+HOMEPAGE_OIDC_AUTO_LOGIN=""
+
 # Directory with homepage's YAML configuration files
 HOMEPAGE_CONFIG_DIR="/etc/homepage"
 

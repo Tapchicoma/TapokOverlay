@@ -118,14 +118,6 @@ src_install() {
 
 pkg_postinst() {
 	elog "Homepage's YAML configuration is preinstalled in"
-	elog "${EROOT}/etc/homepage (owned by homepage:homepage, mode 0640,"
-	elog "because the files may contain API keys). Add your services in"
-	elog "${EROOT}/etc/homepage/services.yaml and see"
-	elog "https://gethomepage.dev/configs/ for all options."
-	elog "The dashboard listens on 0.0.0.0:3000 by default - adjust"
-	elog "${EROOT}/etc/conf.d/homepage (OpenRC) or use a systemd drop-in"
-	elog "to change the bind address, port or log directory."
-	elog "Access from hosts other than localhost requires listing them"
-	elog "(comma-separated, without spaces) in HOMEPAGE_ALLOWED_HOSTS;"
-	elog "see https://gethomepage.dev/installation/ for details."
+	elog "${EROOT}/etc/homepage."
+	elog "The dashboard listens on 0.0.0.0:3000 by default."
 }

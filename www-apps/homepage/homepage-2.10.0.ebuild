@@ -57,6 +57,26 @@ src_compile() {
 		--cache-dir "${WORKDIR}/pnpm-cache" \
 		|| die "pnpm install failed"
 
+	# sharp, lightningcss, @next/swc, @tailwindcss/oxide and
+	# @unrs/resolver ship per-libc native packages but, unlike e.g.
+	# @rolldown, declare no "libc" field for them, so pnpm cannot filter
+	# and installs every linux/x64 variant on any linux/x64 machine.
+	# Drop the variants that do not match the build's libc before Next
+	# traces the dependencies into the standalone output: they are dead
+	# weight and their sonames trip portage's QA scan. Beware the naming
+	# split -- most use "-linux-x64-gnu"/"-linux-x64-musl", but sharp's
+	# glibc packages carry no suffix ("sharp-linux-x64") and its musl
+	# ones say "linuxmusl". Patterns are x64-specific to match the
+	# bundled store; the musl branch is untested on a musl system.
+	if [[ "${CHOST}" == *-musl* ]]; then
+		find node_modules \( -name '*linux-x64-gnu*' -o -name '*sharp*linux-x64*' \) \
+			-prune -exec rm -rf {} + \
+			|| die "failed to prune glibc native packages"
+	else
+		find node_modules -name '*musl*' -prune -exec rm -rf {} + \
+			|| die "failed to prune musl native packages"
+	fi
+
 	NEXT_TELEMETRY_DISABLED=1 \
 	NEXT_PUBLIC_VERSION="${PV}" \
 	"${pnpm[@]}" run build \

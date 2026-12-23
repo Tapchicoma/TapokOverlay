@@ -16,6 +16,7 @@ HOMEPAGE="https://gethomepage.dev"
 SRC_URI="
 	https://github.com/gethomepage/homepage/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
 	https://registry.npmjs.org/pnpm/-/pnpm-${PNPM_PV}.tgz
+	https://github.com/Tapchicoma/ebuild-deps/raw/main/npm-deps/${P}-pnpm-store.tar.xz
 "
 
 LICENSE="GPL-3"
@@ -49,12 +50,9 @@ src_compile() {
 	local -x HOME="${WORKDIR}/home"
 	mkdir -p "${HOME}" || die "failed to create build HOME"
 
-	# Upstream ships no prebuilt release artifacts, so the node
-	# dependencies are downloaded from the npm registry at build time --
-	# the same thing the upstream Dockerfile and CI do.
 	local pnpm=(node "${WORKDIR}/package/bin/pnpm.cjs")
 
-	"${pnpm[@]}" install --frozen-lockfile \
+	"${pnpm[@]}" install --frozen-lockfile --offline \
 		--store-dir "${WORKDIR}/pnpm-store" \
 		--cache-dir "${WORKDIR}/pnpm-cache" \
 		|| die "pnpm install failed"

@@ -11,19 +11,28 @@ HOMEPAGE_PORT="3000"
 # Empty keeps the default.
 HOMEPAGE_ALLOWED_HOSTS=""
 
-# Optional sign-in settings
-# Set HOMEPAGE_AUTH_ENABLED="true" to require a sign-in: password login is
-# the default (HOMEPAGE_AUTH_PASSWORD plus HOMEPAGE_AUTH_SECRET), while
+# Sign-in settings
+# Set HOMEPAGE_AUTH_ENABLED="true" to require a sign-in. Password login is
+# the default and needs HOMEPAGE_AUTH_PASSWORD plus HOMEPAGE_AUTH_SECRET;
 # supplying all of HOMEPAGE_OIDC_ISSUER, HOMEPAGE_OIDC_CLIENT_ID and
-# HOMEPAGE_OIDC_CLIENT_SECRET below switches to OpenID Connect.
-# See https://gethomepage.dev/installation/ for details.
+# HOMEPAGE_OIDC_CLIENT_SECRET below switches to OpenID Connect instead.
+# Either way HOMEPAGE_AUTH_SECRET (at least 32 characters) and
+# HOMEPAGE_EXTERNAL_URL (the absolute http(s) URL browsers use to reach
+# the dashboard, e.g. "https://dashboard.example.com") are required --
+# the service fails to start without them. Generate a secret with
+# "openssl rand -base64 32". See https://gethomepage.dev/installation/
+# for details.
 HOMEPAGE_AUTH_ENABLED=""
 HOMEPAGE_AUTH_SECRET=""
 HOMEPAGE_AUTH_PASSWORD=""
 HOMEPAGE_EXTERNAL_URL=""
 
-# Optional OpenID Connect settings; they override password login once all
-# three of ISSUER, CLIENT_ID and CLIENT_SECRET are set.
+# OpenID Connect settings; they override password login once all three of
+# ISSUER, CLIENT_ID and CLIENT_SECRET are set. The issuer is the URL of the
+# OpenID provider (e.g. an Authelia server) and must be reachable from this
+# host -- the dashboard fetches the provider's well-known configuration
+# server-side. The provider must accept redirects to
+# <HOMEPAGE_EXTERNAL_URL>/api/auth/callback/homepage-oidc.
 HOMEPAGE_OIDC_ISSUER=""
 HOMEPAGE_OIDC_CLIENT_ID=""
 HOMEPAGE_OIDC_CLIENT_SECRET=""

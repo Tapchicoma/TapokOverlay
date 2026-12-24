@@ -14,7 +14,10 @@ Environment=HOSTNAME=0.0.0.0
 Environment=PORT=3000
 # Override via a drop-in to allow hosts other than localhost.
 Environment=HOMEPAGE_ALLOWED_HOSTS=
-# Optional sign-in settings - see https://gethomepage.dev/installation/ for details.
+# Sign-in settings; when HOMEPAGE_AUTH_ENABLED is set, HOMEPAGE_AUTH_SECRET
+# (at least 32 characters) and HOMEPAGE_EXTERNAL_URL are required. Override
+# via a drop-in (systemctl edit homepage); see
+# https://gethomepage.dev/installation/ for details.
 Environment=HOMEPAGE_AUTH_ENABLED=
 Environment=HOMEPAGE_AUTH_SECRET=
 Environment=HOMEPAGE_AUTH_PASSWORD=

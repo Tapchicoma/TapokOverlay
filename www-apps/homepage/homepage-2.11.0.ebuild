@@ -120,4 +120,9 @@ pkg_postinst() {
 	elog "Homepage's YAML configuration is preinstalled in"
 	elog "${EROOT}/etc/homepage."
 	elog "The dashboard listens on 0.0.0.0:3000 by default."
+	elog "Sign-in can be enforced via the OpenRC conf.d (or a systemd"
+	elog "drop-in): set HOMEPAGE_AUTH_ENABLED=true plus HOMEPAGE_AUTH_SECRET"
+	elog "(at least 32 characters) and HOMEPAGE_EXTERNAL_URL, and add"
+	elog "HOMEPAGE_OIDC_ISSUER, HOMEPAGE_OIDC_CLIENT_ID and"
+	elog "HOMEPAGE_OIDC_CLIENT_SECRET to use OpenID Connect."
 }

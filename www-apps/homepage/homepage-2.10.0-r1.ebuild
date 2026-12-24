@@ -40,7 +40,7 @@ src_prepare() {
 	default
 	# Allow the log directory to be overridden via $LOGS_DIR; upstream
 	# hardcodes ${CONF_DIR}/logs in src/utils/logger.js.
-	eapply "${FILESDIR}"/${P}-logs-dir.patch
+	eapply "${FILESDIR}"/homepage-logs-dir.patch
 }
 
 src_compile() {

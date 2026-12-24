@@ -158,15 +158,35 @@ qlist -I '^dev-python/foo-'     # installed versions; NOTE: qlist takes a REGEXP
 euse -i flag                    # what a USE flag means, from the profile descriptions
 ```
 
-Reverse dependencies are far cheaper with grep than with `equery depends -a`:
+## Reverse dependencies
+
+Run this before dropping, moving or removing anything, from the repository root:
 
 ```bash
-grep -RnF --include='*.ebuild' --include='*.eclass' -- 'dev-python/foo' "$repo"
-grep -RnF -- 'dev-python/foo' "$repo/profiles" "$repo/metadata"
+# every textual reference: deps, blockers, optfeature, has_version, metadata, profiles
+git grep --untracked -nE 'dev-python/foo($|[^A-Za-z0-9_+-]|-[0-9])' -- \
+    '*.ebuild' '*.eclass' '*metadata.xml' profiles metadata/news
+
+# resolved dependencies in this checkout, including ones an eclass generates
+pquery -r "$PWD" --unfiltered --restrict-revdep dev-python/foo
+
+# the same across every configured repository (about 30 s)
+pquery --unfiltered --restrict-revdep dev-python/foo
+
+equery depends dev-python/foo      # installed packages that need it
 ```
 
-Skip `metadata/md5-cache/`: it is Portage's generated cache and only echoes the
-ebuilds. `scripts/revdep-check.sh` does exactly this across every configured repo.
+- Run the first two every time: only `git grep` sees `optfeature`, `metadata.xml` and
+  `profiles/`, and only `pquery` sees dependencies that are not spelled out in the
+  ebuild.
+- **Never omit `--unfiltered`.** Without it `pquery` hides packages this machine does
+  not accept, such as `~arch` ones, and prints nothing, which looks like "no
+  dependents".
+- The pattern ends in a boundary so that `dev-python/foo` does not match
+  `dev-python/foo-bar`. Escape `.` and `+` in package names.
+- Search all repositories when others may depend on the package. That run reads the
+  *synced* copy of this overlay, not your checkout.
+- Repeat for each dependent that is going too, and for its dependents.
 
 ## Finding out what a QA result means
 

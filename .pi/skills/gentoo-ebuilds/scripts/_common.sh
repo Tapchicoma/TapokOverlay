@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# _common.sh — shared helpers, sourced by the other scripts (not run directly).
+# _common.sh — helpers sourced by ebuild-facts.sh (not run directly).
 
 # find_repo_root: print the ebuild repository root containing $PWD.
 # profiles/repo_name wins over git: an overlay checkout can sit inside an

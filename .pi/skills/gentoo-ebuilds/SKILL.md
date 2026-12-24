@@ -27,6 +27,24 @@ order of operations, the judgment calls (revision bump or not, drop the old vers
 or keep it, what a removal breaks), and the handful of errors no linter catches —
 invented facts above all.
 
+## Devmanual first
+
+Ebuild policy lives in the Gentoo Development Guide, packaged as `app-doc/devmanual`.
+Check for the local copy before starting:
+
+```bash
+scripts/devmanual.sh --check     # exit 3 = not installed
+```
+
+- **Not installed:** ask the user to run `emerge --ask --noreplace app-doc/devmanual`
+  as root and wait for their answer. Do not run it yourself, since it changes their
+  system. If they decline or cannot, carry on with the online copy at
+  `https://devmanual.gentoo.org/<page>/index.html`, and do not ask again this session.
+- **Installed:** look the task up in `references/devmanual.md` and read the page or
+  section it names *before* editing, e.g.
+  `scripts/devmanual.sh general-concepts/ebuild-revisions`. Read only what the task
+  touches; use `--search REGEX` when no route fits.
+
 ## Orient before editing
 
 Run these first; they take a minute and prevent most damage.
@@ -61,16 +79,19 @@ grep -l . */*/*.ebuild | head            # then read two or three neighbours
 
 ## The loop
 
-1. **Get the facts** — version, distfile URL, license, dependencies, homepage.
+1. **Read the policy**: the devmanual sections `references/devmanual.md` routes this
+   task to.
+2. **Get the facts** — version, distfile URL, license, dependencies, homepage.
    `scripts/ebuild-facts.sh <pypi-name|owner/repo|cat/pkg>` prints what PyPI, GitHub
    and the local repos actually say.
-2. **Find a model ebuild** in the main tree — same package, or the same build
+3. **Find a model ebuild** in the main tree — same package, or the same build
    system. Adapting a reviewed ebuild beats composing one from memory; see
    `references/templates.md` for the shapes that cover most packages.
-3. **Edit** the ebuild, plus `files/` companions and `metadata.xml`.
-4. **Verify** — `scripts/verify.sh <cat>/<pn>` runs pkgcheck and the Manifest step
-   and reports a pass/fail you can gate on. Fix and repeat until clean.
-5. **Report** what changed, what you verified, and what you did not. Commit only if
+4. **Edit** the ebuild, plus `files/` companions and `metadata.xml`.
+5. **Verify** — `pkgdev manifest <cat>/<pn>` if `SRC_URI` changed, then
+   `pkgcheck scan --exit error,warning,style <cat>/<pn>` from the repository root. Fix
+   and repeat until it exits 0.
+6. **Report** what changed, what you verified, and what you did not. Commit only if
    the user asked; then `pkgdev commit` (see `references/tooling.md`).
 
 ## Never invent facts
@@ -105,6 +126,8 @@ a confident invention.
   appear) or on non-empty output, never on "it ran successfully". `--exit warnings`
   is not a thing — that spelling is an argparse error. Add `-R FlycheckReporter` for
   one line per finding with its severity. Verified on pkgcheck 0.10.50.
+- **A mistyped target also exits 0**, with no output: `pkgcheck scan no-such/pkg` looks
+  clean. Confirm the directory exists (`ls <cat>/<pn>/*.ebuild`) before trusting it.
 - Scan the narrow thing while iterating (`pkgcheck scan dev-python/foo`), then the
   whole change before finishing: `pkgcheck scan --staged` before committing,
   `pkgcheck scan --commits` after.
@@ -138,24 +161,25 @@ Copy the newest ebuild to the new `<pn>-<PV>.ebuild` rather than editing in plac
 that preserves the old one for users mid-upgrade and keeps the diff reviewable. Then
 re-read the upstream diff for changed build requirements, `S`, installed paths and
 license text; extend the copyright year range; regenerate the Manifest; decide about
-the old version (see `references/versioning.md`).
+the old version (`references/versioning.md`, `references/removal.md`).
 
 ### Change an ebuild in place
 The question is whether users who already installed the current revision need a
 rebuild. Runtime fix, new installed file, new/changed runtime dependency, subslot
-operator added, license change → rename to `-rN` and keep the old. Build-only fix,
-typo, style, dead-URL cleanup → edit in place. `references/versioning.md` has the
-full table plus the conservative path for packages carrying stable keywords.
+operator added → rename to `-rN` and keep the old. Build-only fix,
+typo, style, dead-URL cleanup → edit in place. The devmanual's
+`general-concepts/ebuild-revisions` has the full lists, including licence and EAPI
+changes and the conservative path for packages with stable keywords.
 
 ### Drop old ebuilds
-`scripts/revdep-check.sh <cat>/<pn>` first, then: never remove the newest or only
+Check reverse dependencies first (`references/tooling.md`), then: never remove the newest or only
 stable ebuild for an architecture, and never leave `~arch` users with a downgrade.
 Delete with `git rm`, refresh the Manifest, and check that nothing in the repo still
 pins the dropped version.
 
 ### Remove a package entirely
-Revdep-check across the repo and the machine's other repos, follow the chain
-(`moonraker` → `klippain` here, `streaming-form-data` → `moonraker`), and only then
+Check reverse dependencies (`references/tooling.md`), follow the chain (here
+`moonraker` needs `streaming-form-data`, which needs `smart-open`), and only then
 remove the ebuilds, `files/`, `metadata.xml` and `Manifest`. Sweep the leftovers:
 `<pkg/>` tags and `restrict` entries in other packages' `metadata.xml`,
 `optfeature` lines, `has_version`/`best_version` calls, profile entries, news items.
@@ -192,20 +216,20 @@ of every reference. `references/package-moves.md`.
 
 | Question | Read |
 |---|---|
-| Exact pkgcheck/pkgdev/ebuild/equery commands, diagnostics glossary, failures | `references/tooling.md` |
-| Variables, phases, eclasses, patches, users/groups, metadata.xml, common mistakes | `references/writing-ebuilds.md` |
-| Dependency types, slot operators, USE-conditional deps, Python, blockers, virtuals | `references/dependencies.md` |
-| Version naming, live ebuilds, revision bumps, keywording, dropping versions | `references/versioning.md` |
-| Dropping ebuilds, treecleaning, masking, last rites, post-removal sweep | `references/removal.md` |
-| pkgmove/slotmove, `profiles/updates` syntax and history rewriting | `references/package-moves.md` |
+| Which devmanual page or section covers a task, variable, phase or helper | `references/devmanual.md` |
+| Exact pkgcheck/pkgdev/pquery/equery commands, reverse dependencies, diagnostics glossary, failures | `references/tooling.md` |
+| pkgcheck results for ebuild text, systemd/tmpfiles/OpenRC, mistakes no tool reports | `references/writing-ebuilds.md` |
+| pkgcheck dependency results, Python USE deps, `optfeature`, virtuals | `references/dependencies.md` |
+| Translating upstream versions, choosing a version, overlay keywording | `references/versioning.md` |
+| Overlay vs. tree removal rules, dropping versions, the reference sweep, undoing a removal | `references/removal.md` |
+| Moves in an overlay, names that must stay literal, pkgcheck update results | `references/package-moves.md` |
 | Copy-adapt ebuild skeletons (Python, autotools/CMake/Meson, GitHub archive, binary release, live 9999) | `references/templates.md` |
 
-Canonical sources — fetch these when the references are not enough, they are
-reachable from here:
+The references cover tools, eclasses and overlay practice. Policy is in the canonical
+sources:
 
-- Gentoo Development Guide: <https://devmanual.gentoo.org/ebuild-writing/index.html>
-  (variables, functions, eclasses, common mistakes), and
-  `ebuild-maintenance/{new-ebuild,git,package-moves,removal}` for process topics.
+- Gentoo Development Guide: `scripts/devmanual.sh <page>[#section]`, routed by
+  `references/devmanual.md`. It wins over anything here.
 - Basic guide to writing Gentoo ebuilds:
   <https://wiki.gentoo.org/wiki/Basic_guide_to_write_Gentoo_Ebuilds> — slower,
   tutorial-paced; good for someone learning, not for policy detail.

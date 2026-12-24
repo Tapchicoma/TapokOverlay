@@ -1,22 +1,35 @@
 # Ebuild shapes
 
 Adapt a shape that matches the upstream build system; do not compose from memory.
-The tree at `$(portageq repos_config / | sed -n 's/^location *= *//p' | head -1)`
-holds ~2000 reviewed examples of each:
-`ls $repo/dev-python/<similar-package>`, and
-`grep -rl 'inherit distutils-r1' $repo/dev-python | head`.
+The main tree holds reviewed examples of each:
 
-`scripts/new-ebuild.sh <cat>/<pn> <version> --template T` writes the header, the
-repository's usual EAPI and a skeleton with `TODO` markers, so the mechanical parts
-are not your problem. These are the shapes to fill in, annotated with what each line
-is for and what pkgcheck will say if you get it wrong.
+```bash
+G=$(portageq get_repo_path / gentoo)
+grep -rl --include='*.ebuild' 'inherit distutils-r1' "$G/dev-python" | head
+```
+
+To start a package, copy the closest reviewed ebuild, from this repository if there is
+one, or start from a shape below. Then:
+
+- take the header from `header.txt` (`ebuild-writing/file-format#ebuild-header`);
+- pick the EAPI from the neighbouring ebuilds, and check that every eclass you inherit
+  supports it: `grep @SUPPORTED_EAPIS "$G"/eclass/<name>.eclass`. An unsupported one
+  dies while sourcing, and many eclasses lag behind the newest EAPI;
+- replace every upstream-specific value with a verified one, and mark what you could
+  not verify with a `TODO` instead of guessing;
+- write `metadata.xml` from a sibling package, or from `$G/skel.metadata.xml` with its
+  comments and example entries removed (`ebuild-writing/misc-files/metadata`).
+
+Paths like `ebuild-writing/file-format` are devmanual pages; print them with
+`scripts/devmanual.sh`. The devmanual's own worked examples are in `quickstart`. It has
+no Python, CMake or Meson chapter, so for those the eclass is the documentation.
+
+The shapes leave out the two header lines. Keep the variables in the order shown, since
+pkgcheck reports `VariableOrderWrong`.
 
 ## Python on PyPI (most common overlay case)
 
 ```ebuild
-# Copyright 2026 Gentoo Authors
-# Distributed under the terms of the GNU General Public License v2
-
 EAPI=8
 
 DISTUTILS_USE_PEP517=setuptools
@@ -24,7 +37,7 @@ PYTHON_COMPAT=( python3_{12..14} )
 
 inherit distutils-r1 pypi
 
-DESCRIPTION="Short one-line description, more than 10 characters"
+DESCRIPTION="Short one-line description"
 HOMEPAGE="
 	https://github.com/owner/name/
 	https://pypi.org/project/name/
@@ -38,79 +51,78 @@ RDEPEND="
 	dev-python/dep-one[${PYTHON_USEDEP}]
 	dev-python/dep-two[${PYTHON_USEDEP}]
 "
-BDEPEND="
-	dev-python/setuptools[${PYTHON_USEDEP}]
-"
 
+EPYTEST_PLUGINS=()
 distutils_enable_tests pytest
 ```
 
-- `inherit pypi` supplies `SRC_URI`; you only write it when upstream's PyPI name
-  differs from `${PN}`, via `PYPI_PN="Other-Name"` before the inherit. The tarball
-  name uses the *normalised* PyPI project name, so a project with `-`/`_` in its
-  name sometimes needs `PYPI_NO_NORMALIZE=1` (see `dev-python/py-cpuinfo` in the
-  tree). Check the real filename in `scripts/ebuild-facts.sh` output rather than
-  assuming.
-- `DISTUTILS_USE_PEP517` is marked `@REQUIRED` in `distutils-r1.eclass` and every
-  Python ebuild in the tree sets it. Its value is the backend upstream uses:
-  `setuptools`, `flit-core`, `poetry-core`, `meson-python`, `hatchling`, `standalone`.
-  Read `[build-system] requires / build-backend` in `pyproject.toml`.
-- `DISTUTILS_EXT=1` only for packages with C extensions (it pulls Python headers into
-  `DEPEND`). `DISTUTILS_SINGLE_IMPL=1` when the package cannot support several
-  Python targets at once — then `REQUIRED_USE` and `${PYTHON_USEDEP}` handling change.
-- `PYTHON_COMPAT` is mandatory; without it sourcing dies with
-  `PYTHON_COMPAT not declared`. List what upstream supports *and* this machine's
-  Portage accepts; the tree currently uses `python3_{12..15}`.
-- Real dependencies come from the sdist's `pyproject.toml`
-  `[project.dependencies]`, not from memory. Convert PEP 508 extras to USE-conditional
-  deps (`distutils_enable_tests` and `distutils_enable_sphinx` do the common ones),
-  and use `optfeature`/`metadata.xml` for genuinely optional ones.
-- `distutils_enable_tests pytest|unittest` replaces a hand-written `src_test` and
-  wires up the `test` USE flag correctly (hand-written `IUSE="test"` without
-  `RESTRICT="!test? ( test )"` is a `MissingTestRestrict` finding).
+- **`pypi.eclass`** sets `SRC_URI` and `S`. If the PyPI project name differs from
+  `${PN}`, set `PYPI_PN` before the inherit. The eclass normalises the name in the
+  archive filename (lowercase, runs of `.`, `-`, `_` become one `_`); older sdists that
+  do not follow that need `PYPI_NO_NORMALIZE=1`. Compare with the real filename from
+  `scripts/ebuild-facts.sh`.
+- **`DISTUTILS_USE_PEP517`** is required and goes before the inherit. Read `build-backend`
+  in `pyproject.toml` and pick the matching value from the list in
+  `distutils-r1.eclass`. The eclass adds the backend to `BDEPEND`, so do not list
+  `setuptools` and the like yourself. List other build requirements, such as
+  `setuptools-scm` or `cython`.
+- **`PYTHON_COMPAT`** is required too: the versions upstream supports that the tree still
+  has. The current set is `_PYTHON_ALL_IMPLS` in `python-utils-r1.eclass`.
+- **`DISTUTILS_EXT=1`** if the package builds compiled extensions (C, Cython, Rust).
+- **`DISTUTILS_SINGLE_IMPL=1`** if it can only be installed for one Python version at a
+  time. Dependencies then go through `python_gen_cond_dep` (`dependencies.md`).
+- **Runtime dependencies** come from `[project.dependencies]` in the sdist. Extras that
+  are only imported at runtime belong in `optfeature`, not behind a USE flag: see
+  `general-concepts/use-flags#when-not-to-use-use-flags`.
+- **`distutils_enable_tests`** takes `pytest`, `unittest` or `import-check`. It sets
+  `IUSE`, `RESTRICT` and the test `BDEPEND`, and copies `RDEPEND` into it, so call it
+  after `RDEPEND` and append with `+=` afterwards. List the pytest plugins the tests
+  need in `EPYTEST_PLUGINS`; an empty array says there are none.
 
 ## GitHub/GitLab archive, non-Python
 
 ```ebuild
 EAPI=8
 
-MY_PN="upstream-name"          # when upstream's name != ${PN}
+MY_PN="upstream-name"
 
-inherit optfeature
-
-DESCRIPTION="..."
+DESCRIPTION="Short one-line description"
 HOMEPAGE="https://github.com/owner/upstream-name/"
-SRC_URI="https://github.com/owner/upstream-name/archive/v${PV}.tar.gz -> ${P}.tar.gz"
+SRC_URI="https://github.com/owner/upstream-name/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 S="${WORKDIR}/${MY_PN}-${PV}"
 
 LICENSE="MIT"
 SLOT="0"
 KEYWORDS="~amd64"
 
-DEPEND="..."
+DEPEND="dev-libs/some-library:="
 RDEPEND="${DEPEND}"
 ```
 
-- Always rename with `-> ${P}.tar.gz` (or `${PN}-${PV}.tar.gz` when the unpacked
-  directory name and `${P}` disagree, as in the `streaming-form-data` overlay
-  ebuild). Without the rename, `S` defaults to `${WORKDIR}/${P}` and the build dies
-  with "S does not exist"; with a static URL, pkgcheck reports `StaticSrcUri`
-  because the URI will not follow the next bump.
-- Determine `S` from the tarball, not from hope:
-  `tar tzf "$(portageq envvar DISTDIR)/${P}.tar.gz" | head -1`.
-- `v${PV}` vs `${PV}` in the tag: whatever upstream's tag actually is — see
-  `scripts/ebuild-facts.sh`.
-- `optfeature` + `metadata.xml` `<pkg>` entries advertise optional integrations
-  without forcing dependencies.
+- Rename with `->` because the upstream filename is just `v1.2.3.tar.gz`, which clashes
+  between packages (`ebuild-writing/variables#renaming-sources`). Renaming does not
+  change the directory inside the archive.
+- `S` is needed only when that directory is not `${P}`. GitHub names it
+  `<repo>-<tag without the leading v>`. Check, using the name after `->`:
+  `tar tzf "$(portageq envvar DISTDIR)"/<archive> | head -1`.
+- Use `${PV}` or `${P}` instead of a literal version, or pkgcheck reports `StaticSrcUri`
+  (`ebuild-writing/common-mistakes#including-version-numbers-in-src_uri-and-s`).
+- Whether the tag has a `v` depends on upstream; `scripts/ebuild-facts.sh` shows it.
+- Use `RDEPEND="${DEPEND}"` only when every build-time library is also needed at
+  runtime. Header-only libraries are not.
 
 ## CMake / Meson / autotools
 
+These show only what differs from the shape above.
+
 ```ebuild
-inherit cmake          # or meson, autotools, qmake5, ...
+inherit cmake
+
+IUSE="doc test"
+RESTRICT="!test? ( test )"
 
 src_configure() {
 	local mycmakeargs=(
-		-DBUILD_SHARED_LIBS=ON
 		-DWITH_DOCS=$(usex doc)
 		-DENABLE_TESTS=$(usex test)
 	)
@@ -120,10 +132,15 @@ src_configure() {
 
 ```ebuild
 inherit meson
+
+IUSE="doc test wayland"
+RESTRICT="!test? ( test )"
+
 src_configure() {
 	local emesonargs=(
-		-Ddocs=$(usex doc)
+		$(meson_use doc docs)
 		$(meson_use test tests)
+		$(meson_feature wayland)
 	)
 	meson_src_configure
 }
@@ -131,84 +148,111 @@ src_configure() {
 
 ```ebuild
 inherit autotools
+
+IUSE="doc"
+
+PATCHES=(
+	"${FILESDIR}/${PN}-1.0-fix-build.patch"
+)
+
 src_prepare() {
 	default
-	eapply "${FILESDIR}/${PN}-1.0-fix-build.patch"
-	eautoreconf            # only if you patched autotools inputs
+	eautoreconf
 }
+
 src_configure() {
 	econf $(use_enable doc docs)
 }
 ```
 
-`use_enable`/`use_with` pass `--enable-X`/`--with-X`; `usex a b` is plain shell and
-is what the newer eclasses want. Never use `use foo && EXTRA...` to *silently*
-enable a feature that has a dependency — that is automagic dependency detection,
-and pkgcheck/QA will find it eventually.
+- **CMake** accepts the `yes`/`no` that `usex` prints. `cmake.eclass` already sets
+  `BUILD_SHARED_LIBS=ON`.
+- **Meson does not**: boolean options take only `true`/`false` and feature options only
+  `enabled`/`disabled`. Use `meson_use` for the first kind and `meson_feature` for the
+  second; `meson_options.txt` or `meson.options` says which is which.
+- **Autotools**: inherit `autotools` and call `eautoreconf` only when a patch touches
+  `configure.ac` or `Makefile.am`. Otherwise drop both, and the default phases are
+  usually enough. See `general-concepts/autotools` and
+  `ebuild-writing/functions/src_configure/configuring`.
+- **Patches** go in the `PATCHES` array, which the default `src_prepare` applies
+  (`ebuild-writing/functions/src_prepare/eapply`).
+- **Every optional dependency** the build system can detect needs an explicit on or off
+  switch, tied to a USE flag or fixed. Otherwise it is automagic: the result depends on
+  what happened to be installed (`general-concepts/use-flags`).
 
 ## Pre-built binary release
 
 ```ebuild
 EAPI=8
 
-inherit desktop xdg   # only if it ships .desktop files / needs desktop db updates
-
-DESCRIPTION="..."
+DESCRIPTION="Short one-line description"
 HOMEPAGE="https://example.com/"
-SRC_URI="https://example.com/download/${PV}/${PN}-linux-x86_64.tar.gz -> ${P}.tar.gz"
+SRC_URI="https://example.com/download/${PV}/${PN}-linux-x86_64.tar.gz -> ${P}-amd64.tar.gz"
+S="${WORKDIR}"
 
-S=${WORKDIR}
-LICENSE="EULA-that-exists-in-licenses-dir"
+LICENSE="all-rights-reserved"
 SLOT="0"
-KEYWORDS="~amd64"
-RESTRICT="mirror strip"
-QA_PREBUILT="opt/${PN}/* usr/lib/${PN}/*.so"
+KEYWORDS="-* ~amd64"
+RESTRICT="bindist mirror strip"
+
+QA_PREBUILT="opt/${PN}/*"
 
 src_install() {
 	insinto /opt/${PN}
 	doins -r .
 	fperms 0755 /opt/${PN}/${PN}
-	dosym /opt/${PN}/${PN} /usr/bin/${PN}
+	dosym -r /opt/${PN}/${PN} /usr/bin/${PN}
 }
 ```
 
-`RESTRICT="mirror strip"` is required in practice (upstream binaries are not
-mirrored and must not be stripped), `QA_PREBUILT` lists what the ELF checks would
-otherwise complain about, and non-free licenses need the licence text in the
-repository's `licenses/` directory (`LICENSE` alone is not enough — `UnknownLicense`).
-Name the package `${PN}-bin` when a source-based equivalent exists (devmanual
-convention). Prefer linking against system libraries; if upstream vendors
-`libssl.so.1.1`, that is a story the user needs in `metadata.xml`, not a surprise.
+- **`LICENSE`** must name a file in `licenses/`, of this repository or a master. Use
+  `all-rights-reserved` when upstream states no licence
+  (`general-concepts/licenses#determining-the-correct-license`).
+- **`RESTRICT`**: `mirror` and `bindist` follow from the licence, not from the package
+  being a binary; drop them if redistribution is allowed
+  (`general-concepts/licenses#license-implied-restrictions`). `strip` leaves upstream's
+  binaries untouched.
+- **`KEYWORDS="-* ~amd64"`**: `-*` says other architectures cannot work
+  (`keywording/concepts`).
+- **`QA_PREBUILT`** paths are relative to the image, without a leading slash
+  (`ebuild-writing/variables#qa-control-variables`).
+- **`doins` drops the executable bit**, so restore it on every program with `fperms`.
+- **Name**: add `-bin` when a source-built equivalent exists
+  (`ebuild-writing/file-format#binary-packages`).
+- **`RDEPEND`** must list the libraries it links to; `scanelf -n <file>` shows them. For
+  libraries upstream ships inside, see `general-concepts/bundled-deps`.
+- For a `.desktop` file or icons, inherit `desktop xdg` and use `domenu`/`doicon`.
 
 ## Live ebuild (VCS HEAD)
 
 ```ebuild
 EAPI=8
 
-EGIT_REPO_URI="https://github.com/owner/name.git"
 inherit git-r3
 
-DESCRIPTION="..."
+DESCRIPTION="Short one-line description"
 HOMEPAGE="https://github.com/owner/name/"
-# no SRC_URI: git-r3 fetches
+EGIT_REPO_URI="https://github.com/owner/name.git"
 
 LICENSE="MIT"
 SLOT="0"
-KEYWORDS=""
 ```
 
-Version must be `9999`. Empty `KEYWORDS` is correct here (live ebuilds are never
-keyworded). Keep a `9999` ebuild only if you will actually fix it when it breaks;
-`EGIT_BRANCH`/`EGIT_COMMIT` pin when the user needs something other than HEAD.
-Snapshots of a released project use `$(upcoming-version)_preYYYYMMDD` or
-`$(last-release)_pYYYYMMDD` instead.
+- **Leave `KEYWORDS` out.** Anything that fetches through a VCS eclass must be
+  unkeyworded, including an ebuild pinned with `EGIT_COMMIT`
+  (`ebuild-writing/functions/src_unpack/vcs-sources`).
+- The version is `9999`, or has it as the last component
+  (`ebuild-writing/file-format#snapshots-and-live-ebuilds`).
+- To ship a specific commit to users, package a snapshot instead: a `_p` or `_pre`
+  version with the forge's archive of that commit in `SRC_URI`. That can be keyworded.
+- `versioning.md` covers when a live ebuild is worth having.
 
-## Shell/install-only package (no build system)
+## Files only (no build system)
 
 ```ebuild
 EAPI=8
 
-DESCRIPTION="..."
+DESCRIPTION="Short one-line description"
 HOMEPAGE="https://github.com/owner/name/"
 SRC_URI="https://github.com/owner/name/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
 
@@ -216,20 +260,23 @@ LICENSE="MIT"
 SLOT="0"
 KEYWORDS="~amd64"
 
+DOCS=( README.md CHANGELOG.md )
+
 src_install() {
 	dobin bin/*
-	dodoc README.md CHANGELOG.md
 	insinto /usr/share/${PN}
 	doins -r assets
+	einstalldocs
 }
 ```
 
-Only reach for this when nothing else fits; every phase you override must call
-`default` first if user patches should still apply (see
-`references/writing-ebuilds.md`). `dobin`/`dodoc`/`doins` all `die` on missing
-files already, so `|| die` is not needed around them.
+- If there is a `Makefile`, the default `src_compile` runs it. Override that phase if it
+  should not run.
+- The helpers die on failure, so they need no `|| die`
+  (`function-reference/install-functions`).
+- For a few C files without a build system, see
+  `ebuild-writing/functions/src_compile/no-build-system`.
 
-If you need `edo` to run a command verbosely and die on failure: in EAPI 8 write
-`inherit edo`; in EAPI 9 the package manager provides it and `inherit edo`
-**dies** (`edo.eclass: EAPI 9 not supported`) — drop the inherit. `edob` comes
-from `edob.eclass` in EAPI 9.
+`edo` runs a command verbosely and dies on failure. It needs `inherit edo` in EAPI 8,
+and is built in from EAPI 9, where `edo.eclass` refuses to load. `edob`, which hides the
+output unless the command fails, comes from `edob.eclass` there.

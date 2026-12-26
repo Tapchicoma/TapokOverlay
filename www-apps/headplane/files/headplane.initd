@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+description="Headplane web UI for Headscale"
+command="/usr/bin/node"
+command_args="/usr/share/headplane/build/server/index.js"
+command_user="${HEADPLANE_USER:-headplane}:${HEADPLANE_GROUP:-headplane}"
+directory="/usr/share/headplane"
+supervisor="supervise-daemon"
+respawn_delay="10"
+respawn_max="0"
+
+export NODE_ENV="production"
+export HEADPLANE_CONFIG_PATH="${HEADPLANE_CONFIG_PATH:-/etc/headplane/config.yaml}"
+
+depend() {
+	need net
+}

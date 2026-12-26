@@ -1,0 +1,7 @@
+# User and group the service runs as
+HEADPLANE_USER="headplane"
+HEADPLANE_GROUP="headplane"
+
+# Path to Headplane's YAML configuration file. The server defaults to
+# /etc/headplane/config.yaml; only set this to point it elsewhere.
+#HEADPLANE_CONFIG_PATH="/etc/headplane/config.yaml"

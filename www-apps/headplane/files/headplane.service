@@ -1,0 +1,25 @@
+[Unit]
+Description=Headplane web UI for Headscale
+After=network.target
+
+[Service]
+Type=simple
+User=headplane
+Group=headplane
+WorkingDirectory=/usr/share/headplane
+Environment=NODE_ENV=production
+Environment=HEADPLANE_CONFIG_PATH=/etc/headplane/config.yaml
+ExecStart=/usr/bin/node /usr/share/headplane/build/server/index.js
+Restart=on-failure
+RestartSec=5
+
+# Optional security enhancements. ReadWritePaths must follow the
+# server.data_path setting in the configuration file.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/headplane
+
+[Install]
+WantedBy=multi-user.target

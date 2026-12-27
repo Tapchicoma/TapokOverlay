@@ -5,6 +5,11 @@
     <email>egorr.berd@gmail.com</email>
     <name>Yahor Berdnikau</name>
   </maintainer>
+  <use>
+    <flag name="agent" restrict=">=www-apps/headplane-0.8.4">
+      Build and install the Tailscale agent for syncing node information.
+    </flag>
+  </use>
   <upstream>
     <remote-id type="github">tale/headplane</remote-id>
   </upstream>

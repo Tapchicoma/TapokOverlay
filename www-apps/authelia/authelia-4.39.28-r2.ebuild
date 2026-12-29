@@ -24,13 +24,15 @@ SRC_URI="
 LICENSE="Apache-2.0 BSD MIT OFL-1.1"
 SLOT="0"
 KEYWORDS="~amd64"
-IUSE="swagger"
+IUSE="redis swagger"
 
 DEPEND="
 	acct-group/authelia
 	acct-user/authelia
 "
-RDEPEND="${DEPEND}"
+RDEPEND="${DEPEND}
+	redis? ( dev-db/redis )
+"
 
 BDEPEND="
 	>=dev-lang/go-1.27.1
@@ -97,6 +99,9 @@ src_compile() {
 }
 
 src_install() {
+	local initd="${T}/${PN}.initd"
+	local unit="${T}/${PN}.service"
+
 	dobin authelia
 
 	insinto /etc/${PN}
@@ -110,8 +115,21 @@ src_install() {
 	fowners "${PN}:${PN}" /var/lib/${PN}
 	fperms 0750 /var/lib/${PN}
 
-	systemd_dounit "${FILESDIR}/${PN}.service"
-	newinitd "${FILESDIR}/${PN}.initd" ${PN}
+	cp "${FILESDIR}/${PN}.initd" "${initd}" || \
+		die "failed to copy OpenRC init script"
+	cp "${FILESDIR}/${PN}.service" "${unit}" || \
+		die "failed to copy systemd unit"
+
+	if use redis; then
+		sed -i '/need net/a\\tneed redis' "${initd}" || \
+			die "failed to add Redis OpenRC dependency"
+		sed -i \
+			'/^After=network.target$/a\Requires=redis.service\nAfter=redis.service' \
+			"${unit}" || die "failed to add Redis systemd dependency"
+	fi
+
+	systemd_dounit "${unit}"
+	newinitd "${initd}" ${PN}
 	newconfd "${FILESDIR}/${PN}.confd" ${PN}
 
 	dodoc README.md

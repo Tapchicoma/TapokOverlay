@@ -88,7 +88,7 @@ src_compile() {
 
 	# Source archives have no Git metadata; identify the release tag.
 	local utils_pkg="github.com/authelia/authelia/v4/internal/utils"
-	local ldflags="-linkmode=external -s -w"
+	local ldflags="-linkmode=external"
 	ldflags+=" -X '${utils_pkg}.BuildTag=v${PV}'"
 	ldflags+=" -X '${utils_pkg}.BuildState=tagged clean'"
 	go build -mod=vendor -buildmode=pie -trimpath \

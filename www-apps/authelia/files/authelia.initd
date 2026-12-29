@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+description="Authelia authentication and authorization server"
+command="/usr/bin/authelia"
+command_args="--config ${AUTHELIA_CONFIG:-/etc/authelia/configuration.yml}"
+command_user="${AUTHELIA_USER:-authelia}:${AUTHELIA_GROUP:-authelia}"
+directory="/var/lib/authelia"
+supervisor="supervise-daemon"
+respawn_delay="10"
+respawn_max="0"
+
+depend() {
+	need net
+}

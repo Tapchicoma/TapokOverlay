@@ -1,0 +1,6 @@
+# User and group the service runs as
+AUTHELIA_USER="authelia"
+AUTHELIA_GROUP="authelia"
+
+# Path to Authelia's YAML configuration file.
+#AUTHELIA_CONFIG="/etc/authelia/configuration.yml"

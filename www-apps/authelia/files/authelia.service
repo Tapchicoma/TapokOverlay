@@ -1,0 +1,24 @@
+[Unit]
+Description=Authelia authentication and authorization server
+Documentation=https://www.authelia.com
+After=network.target
+
+[Service]
+Type=simple
+User=authelia
+Group=authelia
+UMask=027
+Environment=AUTHELIA_SERVER_DISABLE_HEALTHCHECK=true
+ExecStart=/usr/bin/authelia --config /etc/authelia/configuration.yml
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=authelia
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=true
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/authelia
+
+[Install]
+WantedBy=multi-user.target

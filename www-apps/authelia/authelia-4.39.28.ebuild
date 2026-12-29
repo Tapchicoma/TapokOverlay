@@ -5,10 +5,7 @@ EAPI=8
 
 inherit go-env systemd
 
-# Upstream asks for pnpm 12 and Node >=22.22.0. pnpm 12 uses a native
-# executable, so the package matching the active libc is included as well.
-PNPM_PV="12.31.0"
-PNPM_NPM_URI="https://registry.npmjs.org/@pnpm"
+# Upstream asks for pnpm 12 and Node >=22.22.0.
 SWAGGER_UI_PV="5.33.0"
 SWAGGER_UI_URI="https://github.com/swagger-api/swagger-ui/archive/refs/tags"
 DEPS_URI="https://github.com/Tapchicoma/ebuild-deps/raw/refs/heads/main"
@@ -18,15 +15,6 @@ HOMEPAGE="https://www.authelia.com"
 SRC_URI="
 	https://github.com/authelia/authelia/archive/refs/tags/v${PV}.tar.gz \
 		-> ${P}.tar.gz
-	https://registry.npmjs.org/pnpm/-/pnpm-${PNPM_PV}.tgz
-	elibc_glibc? (
-		${PNPM_NPM_URI}/exe.linux-x64/-/exe.linux-x64-${PNPM_PV}.tgz \
-			-> ${P}-pnpm-exe.linux-x64.tgz
-	)
-	elibc_musl? (
-		${PNPM_NPM_URI}/exe.linux-x64-musl/-/exe.linux-x64-musl-${PNPM_PV}.tgz \
-			-> ${P}-pnpm-exe.linux-x64-musl.tgz
-	)
 	swagger? ( ${SWAGGER_UI_URI}/v${SWAGGER_UI_PV}.tar.gz \
 		-> swagger-ui-${SWAGGER_UI_PV}.tar.gz )
 	${DEPS_URI}/npm-deps/${P}-pnpm-store.tar.xz
@@ -47,30 +35,15 @@ RDEPEND="${DEPEND}"
 BDEPEND="
 	>=dev-lang/go-1.27.1
 	>=net-libs/nodejs-22.22.0
+	>=sys-apps/pnpm-12
+	<sys-apps/pnpm-13
 "
 
 src_unpack() {
 	cd "${WORKDIR}" || die "failed to enter ${WORKDIR}"
 	unpack "${P}.tar.gz" "${P}-vendor.tar.xz" \
-		"${P}-pnpm-store.tar.xz" "pnpm-${PNPM_PV}.tgz" \
+		"${P}-pnpm-store.tar.xz" \
 		|| die "failed to unpack Authelia sources"
-
-	# The native archives also contain a top-level package directory. Unpack
-	# the selected libc variant beside the pnpm wrapper, where its launcher
-	# expects it.
-	local native_pkg
-	if use elibc_glibc; then
-		native_pkg="exe.linux-x64"
-	elif use elibc_musl; then
-		native_pkg="exe.linux-x64-musl"
-	else
-		die "unsupported libc for pnpm native executable"
-	fi
-	mkdir -p "${WORKDIR}/@pnpm/${native_pkg}" || \
-		die "failed to create pnpm native package directory"
-	tar -xf "${DISTDIR}/${P}-pnpm-${native_pkg}.tgz" \
-		-C "${WORKDIR}/@pnpm/${native_pkg}" --strip-components=1 || \
-		die "failed to unpack pnpm native executable"
 
 	mv "${WORKDIR}/vendor" "${S}/" || \
 		die "failed to move vendor directory into ${S}"
@@ -84,16 +57,15 @@ src_compile() {
 
 	go-env_set_compile_environment
 
-	local pnpm=(node "${WORKDIR}"/package/bin/pnpm.mjs)
 	cd web || die "failed to enter web directory"
 	# pnpm 12's policy check otherwise requests registry metadata even
 	# with a frozen lockfile. The lockfile and offline store are fixed.
-	"${pnpm[@]}" install --frozen-lockfile --offline --ignore-scripts \
+	pnpm install --frozen-lockfile --offline --ignore-scripts \
 		--trust-lockfile --registry="${npm_config_registry}" \
 		--store-dir "${WORKDIR}"/pnpm-store \
 		--cache-dir "${WORKDIR}"/pnpm-cache \
 		|| die "pnpm install failed"
-	"${pnpm[@]}" run build || die "web app build failed"
+	pnpm run build || die "web app build failed"
 	cd "${S}" || die "failed to return to ${S}"
 
 	# Authelia requires the API templates at startup. Keep the OpenAPI

@@ -5,18 +5,14 @@ EAPI=8
 
 inherit systemd
 
-# Homepage is built with pnpm, which Gentoo does not package, so fetch the
-# self-contained pnpm tarball from the npm registry as a distfile. The
-# upstream lockfile is version 9, which pnpm 10 handles (the upstream CI
-# itself uses pnpm 9 and 10).
-PNPM_PV="10.34.10"
+# The pnpm store is regenerated with pnpm 12 for this revision.
+DEPS_URI="https://github.com/Tapchicoma/ebuild-deps/raw/refs/heads/main"
 
 DESCRIPTION="A modern, fast, secure, fully proxied, highly customizable application dashboard"
 HOMEPAGE="https://gethomepage.dev"
 SRC_URI="
 	https://github.com/gethomepage/homepage/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
-	https://registry.npmjs.org/pnpm/-/pnpm-${PNPM_PV}.tgz
-	https://github.com/Tapchicoma/ebuild-deps/raw/main/npm-deps/${P}-pnpm-store.tar.xz
+	${DEPS_URI}/npm-deps/${PN}-${PVR}-pnpm-store.tar.xz
 "
 
 LICENSE="GPL-3"
@@ -33,7 +29,9 @@ RDEPEND="
 "
 
 BDEPEND="
-	>=net-libs/nodejs-22[npm]
+	>=net-libs/nodejs-22
+	>=sys-apps/pnpm-12
+	<sys-apps/pnpm-13
 "
 
 src_prepare() {
@@ -44,15 +42,20 @@ src_prepare() {
 }
 
 src_compile() {
-	# pnpm, npx and next write their caches under $HOME; keep everything
+	# pnpm, node and next write their caches under $HOME; keep everything
 	# inside ${WORKDIR} so the build neither depends on nor pollutes the
 	# build user's home (the sandbox denies writes outside it anyway).
 	local -x HOME="${WORKDIR}/home"
+	local -x npm_config_registry="https://registry.npmjs.org/"
 	mkdir -p "${HOME}" || die "failed to create build HOME"
 
-	local pnpm=(node "${WORKDIR}/package/bin/pnpm.cjs")
-
-	"${pnpm[@]}" install --frozen-lockfile --offline \
+	# Install the locked node dependencies from the bundled pnpm store.
+	# --ignore-scripts skips the "only-allow pnpm" preinstall guard, which
+	# would otherwise reach for the network, and optional native addon builds.
+	# pnpm 12's policy check otherwise requests registry metadata even with a
+	# frozen lockfile. The lockfile and offline store are fixed.
+	pnpm install --frozen-lockfile --offline --ignore-scripts \
+		--trust-lockfile --registry="${npm_config_registry}" \
 		--store-dir "${WORKDIR}/pnpm-store" \
 		--cache-dir "${WORKDIR}/pnpm-cache" \
 		|| die "pnpm install failed"
@@ -79,7 +82,7 @@ src_compile() {
 
 	NEXT_TELEMETRY_DISABLED=1 \
 	NEXT_PUBLIC_VERSION="${PV}" \
-	"${pnpm[@]}" run build \
+	pnpm run build \
 		|| die "next build failed"
 }
 

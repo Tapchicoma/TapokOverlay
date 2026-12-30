@@ -1,0 +1,9 @@
+# User and group the runner runs as
+GITEA_RUNNER_USER="gitea-runner"
+GITEA_RUNNER_GROUP="gitea-runner"
+
+# Path to Gitea Runner's YAML configuration file
+GITEA_RUNNER_CONFIG="/etc/gitea-runner/config.yaml"
+
+# Writable directory for registration, caches, and host job workspaces
+GITEA_RUNNER_WORKDIR="/var/lib/gitea-runner"

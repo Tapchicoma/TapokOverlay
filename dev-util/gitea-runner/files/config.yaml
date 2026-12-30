@@ -1,0 +1,8 @@
+# Minimal config file. Every option it does not set keeps its default.
+# "gitea-runner config generate" prints all options.
+runner:
+  file: /var/lib/gitea-runner/.runner
+cache:
+  dir: /var/lib/gitea-runner/cache
+host:
+  workdir_parent: /var/lib/gitea-runner

@@ -1,0 +1,25 @@
+#!/sbin/openrc-run
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+description="Gitea Actions runner"
+command="/usr/bin/gitea-runner"
+GITEA_RUNNER_CONFIG="${GITEA_RUNNER_CONFIG:-/etc/gitea-runner/config.yaml}"
+GITEA_RUNNER_USER="${GITEA_RUNNER_USER:-gitea-runner}"
+GITEA_RUNNER_GROUP="${GITEA_RUNNER_GROUP:-gitea-runner}"
+command_args="daemon --config ${GITEA_RUNNER_CONFIG}"
+command_user="${GITEA_RUNNER_USER}:${GITEA_RUNNER_GROUP}"
+directory="${GITEA_RUNNER_WORKDIR:-/var/lib/gitea-runner}"
+supervisor="supervise-daemon"
+respawn_delay="5"
+respawn_max="0"
+
+export HOME="${directory}"
+
+depend() {
+	need net
+}
+
+start_pre() {
+	checkpath -d -m 750 -o "${command_user}" "${directory}"
+}

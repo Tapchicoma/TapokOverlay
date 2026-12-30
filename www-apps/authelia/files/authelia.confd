@@ -4,3 +4,6 @@ AUTHELIA_GROUP="authelia"
 
 # Path to Authelia's YAML configuration file.
 #AUTHELIA_CONFIG="/etc/authelia/configuration.yml"
+
+# Configuration file filters. The template filter enables Go templates.
+X_AUTHELIA_CONFIG_FILTERS="template"

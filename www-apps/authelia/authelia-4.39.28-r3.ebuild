@@ -106,6 +106,11 @@ src_install() {
 
 	insinto /etc/${PN}
 	newins config.template.yml configuration.yml
+	sed -i \
+		-e 's/^# log:$/log:/' \
+		-e "s|^  # file_path:.*|  file_path: '/var/log/authelia.log'|" \
+		"${ED}/etc/${PN}/configuration.yml" || \
+		die "failed to configure Authelia logging"
 	fowners "${PN}:${PN}" /etc/${PN}
 	fowners "${PN}:${PN}" /etc/${PN}/configuration.yml
 	fperms 0750 /etc/${PN}
@@ -136,6 +141,15 @@ src_install() {
 }
 
 pkg_postinst() {
+	local log="${EROOT}/var/log/${PN}.log"
+
+	if [[ ! -e "${log}" ]]; then
+		touch "${log}" || die "failed to create ${log}"
+	fi
+	chown --no-dereference "${PN}:${PN}" "${log}" || \
+		die "failed to set ownership on ${log}"
+	chmod 0640 "${log}" || die "failed to set permissions on ${log}"
+
 	elog "Authelia reads its configuration from"
 	elog "${EROOT}/etc/authelia/configuration.yml."
 	elog "Edit the installed upstream template before starting the service."

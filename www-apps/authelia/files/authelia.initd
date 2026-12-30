@@ -11,6 +11,8 @@ supervisor="supervise-daemon"
 respawn_delay="10"
 respawn_max="0"
 
+export X_AUTHELIA_CONFIG_FILTERS="${X_AUTHELIA_CONFIG_FILTERS:-template}"
+
 depend() {
 	need net
 }

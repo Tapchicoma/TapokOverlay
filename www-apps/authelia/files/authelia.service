@@ -9,6 +9,7 @@ User=authelia
 Group=authelia
 UMask=027
 Environment=AUTHELIA_SERVER_DISABLE_HEALTHCHECK=true
+Environment=X_AUTHELIA_CONFIG_FILTERS=template
 ExecStart=/usr/bin/authelia --config /etc/authelia/configuration.yml
 Restart=on-failure
 RestartSec=5
@@ -18,7 +19,7 @@ PrivateTmp=yes
 ProtectHome=true
 PrivateDevices=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/authelia
+ReadWritePaths=/var/lib/authelia /var/log/authelia.log
 
 [Install]
 WantedBy=multi-user.target

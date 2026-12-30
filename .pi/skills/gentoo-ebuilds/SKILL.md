@@ -140,9 +140,10 @@ a confident invention.
   archives, say so in the commit message, bump the revision if the change affects the
   built package, and regenerate every Manifest that references it
   (`references/tooling.md`).
-- **Do not build unless asked.** `emerge -1 --nodeps =<cat>/<pn>-<pv>` needs root,
-  takes minutes, and mutates the system — it is the only thing that catches compile
-  errors, so when you skipped it, say so rather than implying the package works.
+- **Build tests:** never run `emerge` or `qmerge` for an isolated test. When a build
+  proof is needed, use the scratch-directory/`unshare` procedure in
+  `references/tooling.md`: unpack as the normal user, then run `compile install`
+  inside the namespace. Report any skipped build plainly.
 - Net checks (`pkgcheck scan --net`) cost seconds per URI and catch the most
   embarrassing class of bug. Worth running once per new or bumped package.
 

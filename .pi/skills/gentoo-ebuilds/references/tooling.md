@@ -139,12 +139,63 @@ sudo emerge -av --tree --backtrack=30 cat/foo  # resolver view, with USE display
 emerge --info                                # arch, USE, CFLAGS, DISTDIR, repos
 ```
 
-A merge is the only thing that catches compile and install errors, and it installs
-software on the machine. Do it when the user asked for a build, when you are
-finishing a new package they will actually install, or when a QA-critical phase
-changed — otherwise say plainly that the package was verified statically only.
-`--nodeps` skips dependency satisfaction so the build tests *your ebuild*, not the
-repository state; drop it when you want the resolver exercised.
+`ebuild ... compile install` can catch compile and install errors without merging.
+A live `qmerge`/`emerge` is only for a real installation or resolver test; do not
+use it for an isolated check. `--nodeps` skips dependency satisfaction, so a live
+build tests *your ebuild*, not the repository state; drop it when you want the
+resolver exercised. See [Isolated ebuild builds](#isolated-ebuild-builds) below.
+
+### Isolated ebuild builds
+
+Use `ebuild(1)` phases instead of `emerge`/`qmerge` for a test that must not change
+the live system. Direct `ebuild` does not install `BDEPEND`; missing tools must be
+provided temporarily.
+
+1. Create scratch directories and symlink the existing distfiles. `PORTAGE_TMPDIR`
+   must exist before the first invocation:
+
+   ```bash
+   tmp=$(mktemp -d)
+   mkdir -p "$tmp"/{distfiles,tmp/portage,home,dep}
+   ln -s "$(portageq envvar DISTDIR)"/* "$tmp/distfiles/"
+   export HOME="$tmp/home" TMPDIR="$tmp/tmp"
+   export PORTAGE_TMPDIR="$tmp/tmp/portage"
+   export PORTAGE_DEPCACHEDIR="$tmp/dep" DISTDIR="$tmp/distfiles"
+   ebuild /path/to/foo-1.2.ebuild clean unpack
+   ```
+
+   Unpack as the normal user, outside the user namespace. Do not use `qmerge`.
+
+2. Run compile/install in a network-isolated user namespace. Portage may try to
+   chown its caches to the host `portage` group; inside `unshare -rn` that GID is
+   not mapped. For this scratch test, use root account names and a scratch depcache:
+
+   ```bash
+   unshare -rn env \
+       HOME="$HOME" TMPDIR="$TMPDIR" \
+       PORTAGE_TMPDIR="$PORTAGE_TMPDIR" \
+       PORTAGE_DEPCACHEDIR="$PORTAGE_DEPCACHEDIR" DISTDIR="$DISTDIR" \
+       PORTAGE_USERNAME=root PORTAGE_GRPNAME=root \
+       ebuild /path/to/foo-1.2.ebuild compile install
+   ```
+
+   The `root` overrides are only for the namespace test; do not use them for a
+   normal build. If the scratch build already has `temp/environment`, remove that
+   file (and `die.env`) after changing the environment, or clean and unpack again.
+
+3. If a build tool is missing, direct `ebuild` will not fix `BDEPEND`. In testing,
+   a calling `PATH`, `__PORTAGE_TEST_PATH_OVERRIDE`, or `PORTAGE_BIN_PATH` override
+   did not change Portage's build `PATH`. A scratch `PORTAGE_CONFIGROOT` with
+   symlinks to `/etc/portage` and a copied `make.conf` containing a `PATH=...`
+   override did work. Pass that config root to the same `ebuild` invocation and
+   regenerate the scratch environment as described above. Keep repository and
+   profile symlinks intact so Portage can find the checkout's masters.
+
+4. For `fowners` or `pkg_postinst`, the host may lack the package's user/group.
+   Use `unshare -rnm` and bind-mount scratch passwd/group files with test entries
+   (UID/GID 0 inside the namespace). For postinst tests, also bind-mount a scratch
+   directory over `/var/log`; never create a system account or write the host log.
+   Inspect the resulting image/log with `find`/`stat`.
 
 ## Querying without breaking things
 

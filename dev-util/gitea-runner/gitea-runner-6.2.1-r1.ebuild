@@ -63,8 +63,7 @@ src_install() {
 
 	insinto /etc/${PN}
 	newins "${FILESDIR}/config.yaml" config.yaml
-	fowners root:${PN} /etc/${PN}
-	fowners root:${PN} /etc/${PN}/config.yaml
+	fowners -R ${PN}:${PN} /etc/${PN}
 	fperms 0640 /etc/${PN}/config.yaml
 	fperms 0750 /etc/${PN}
 

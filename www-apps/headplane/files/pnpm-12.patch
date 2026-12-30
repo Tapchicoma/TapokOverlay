@@ -1,0 +1,87 @@
+--- a/package.json
++++ b/package.json
+@@ -80,47 +80,6 @@
+     "vitest": "^5.0.4"
+   },
+   "engines": {
+-    "node": ">=24.2 <25",
+-    "pnpm": ">=10.4 <11"
+-  },
+-  "packageManager": "pnpm@10.4.0",
+-  "pnpm": {
+-    "supportedArchitectures": {
+-      "os": [
+-        "current",
+-        "linux"
+-      ],
+-      "cpu": [
+-        "x64",
+-        "arm64"
+-      ]
+-    },
+-    "onlyBuiltDependencies": [
+-      "@tailwindcss/oxide",
+-      "bufferutil",
+-      "cpu-features",
+-      "esbuild",
+-      "lefthook",
+-      "protobufjs",
+-      "ssh2",
+-      "utf-8-validate"
+-    ],
+-    "ignoredBuiltDependencies": [
+-      "better-sqlite3"
+-    ],
+-    "overrides": {
+-      "@codemirror/state": "6.6.0",
+-      "mdast-util-to-hast@>=13.0.0 <13.2.1": ">=13.2.1",
+-      "rollup@>=4.0.0 <4.59.0": ">=4.59.0",
+-      "ip-address@<=10.1.0": ">=10.1.1",
+-      "ws@>=8.0.0 <8.20.1": ">=8.20.1",
+-      "esbuild@>=0.27.3 <0.28.1": ">=0.28.1",
+-      "ws@>=8.0.0 <8.21.0": ">=8.21.0",
+-      "form-data@>=4.0.0 <4.0.6": ">=4.0.6",
+-      "ip-address@<=10.5.0": ">=10.5.1",
+-      "ip-address@>=10.2.0 <=10.5.0": ">=10.5.1",
+-      "ip-address@<=10.7.3": ">=10.7.4",
+-      "source-map-js@>=1.0.0 <1.2.2": ">=1.2.2"
+-    }
++    "node": ">=24.2"
+   }
+ }
+--- /dev/null
++++ b/pnpm-workspace.yaml
+@@ -0,0 +1,33 @@
++sideEffectsCache: false
++publicHoistPattern:
++- vue
++supportedArchitectures:
++  os:
++  - current
++  - linux
++  cpu:
++  - x64
++  - arm64
++overrides:
++  '@codemirror/state': 6.6.0
++  mdast-util-to-hast@>=13.0.0 <13.2.1: '>=13.2.1'
++  rollup@>=4.0.0 <4.59.0: '>=4.59.0'
++  ip-address@<=10.1.0: '>=10.1.1'
++  ws@>=8.0.0 <8.20.1: '>=8.20.1'
++  esbuild@>=0.27.3 <0.28.1: '>=0.28.1'
++  ws@>=8.0.0 <8.21.0: '>=8.21.0'
++  form-data@>=4.0.0 <4.0.6: '>=4.0.6'
++  ip-address@<=10.5.0: '>=10.5.1'
++  ip-address@>=10.2.0 <=10.5.0: '>=10.5.1'
++  ip-address@<=10.7.3: '>=10.7.4'
++  source-map-js@>=1.0.0 <1.2.2: '>=1.2.2'
++allowBuilds:
++  '@tailwindcss/oxide': true
++  bufferutil: true
++  cpu-features: true
++  esbuild: true
++  lefthook: true
++  protobufjs: true
++  ssh2: true
++  utf-8-validate: true
++  better-sqlite3: false

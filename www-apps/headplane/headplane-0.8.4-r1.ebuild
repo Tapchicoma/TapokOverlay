@@ -5,13 +5,11 @@ EAPI=8
 
 inherit go-env systemd
 
-# Headplane is built with pnpm, which Gentoo does not package, so fetch the
-# self-contained pnpm tarball from the npm registry as a distfile. Upstream
-# pins pnpm 10.4.0 through its packageManager field; the engines field asks
-# for >=10.4 <11.
-PNPM_PV="10.4.0"
-# The Go module and pnpm lockfiles are unchanged since 0.8.3, so reuse its
-# dependency bundles rather than creating new dependency distfiles.
+# pnpm 12 requires the settings in package.json#pnpm to be moved to
+# pnpm-workspace.yaml. The patch also removes the upstream pnpm pin, which
+# otherwise makes pnpm 12 try to download pnpm 10 during the offline build.
+# The Go module lockfile is unchanged since 0.8.3, so reuse its vendor bundle.
+# The pnpm store is regenerated with pnpm 12 for this revision.
 DEPS_PV="0.8.3"
 DEPS_URI="https://github.com/Tapchicoma/ebuild-deps/raw/refs/heads/main"
 
@@ -20,9 +18,7 @@ HOMEPAGE="https://headplane.net"
 SRC_URI="
 	https://github.com/tale/headplane/archive/refs/tags/v${PV}.tar.gz \
 		-> ${P}.tar.gz
-	https://registry.npmjs.org/pnpm/-/pnpm-${PNPM_PV}.tgz
-	${DEPS_URI}/npm-deps/headplane-${DEPS_PV}-pnpm-store.tar.xz \
-		-> ${P}-pnpm-store.tar.xz
+	${DEPS_URI}/npm-deps/${PN}-${PVR}-pnpm-store.tar.xz
 	${DEPS_URI}/go-deps/headplane-${DEPS_PV}-vendor.tar.xz \
 		-> ${P}-vendor.tar.xz
 "
@@ -49,7 +45,14 @@ RDEPEND="
 BDEPEND="
 	>=net-libs/nodejs-24.2
 	>=dev-lang/go-1.27.3
+	>=sys-apps/pnpm-12
+	<sys-apps/pnpm-13
 "
+
+src_prepare() {
+	default
+	eapply "${FILESDIR}/pnpm-12.patch"
+}
 
 src_unpack() {
 	default
@@ -66,6 +69,7 @@ src_compile() {
 	# pollutes the build user's home (the sandbox denies writes outside it
 	# anyway).
 	local -x HOME="${WORKDIR}/home"
+	local -x npm_config_registry="https://registry.npmjs.org/"
 	mkdir -p "${HOME}" || die "failed to create build HOME"
 
 	go-env_set_compile_environment
@@ -102,14 +106,15 @@ src_compile() {
 	# would otherwise reach for the network, and the optional native addon
 	# builds (ssh2 and friends fall back to pure JavaScript; the app itself
 	# uses the built-in node:sqlite module).
-	local pnpm=(node "${WORKDIR}"/package/bin/pnpm.cjs)
-
-	"${pnpm[@]}" install --frozen-lockfile --offline --ignore-scripts \
+	# pnpm 12's policy check otherwise requests registry metadata even
+	# with a frozen lockfile. The lockfile and offline store are fixed.
+	pnpm install --frozen-lockfile --offline --ignore-scripts \
+		--trust-lockfile --registry="${npm_config_registry}" \
 		--store-dir "${WORKDIR}"/pnpm-store \
 		--cache-dir "${WORKDIR}"/pnpm-cache \
 		|| die "pnpm install failed"
 
-	HEADPLANE_VERSION="${PV}" "${pnpm[@]}" run build \
+	HEADPLANE_VERSION="${PV}" pnpm run build \
 		|| die "web app build failed"
 }
 

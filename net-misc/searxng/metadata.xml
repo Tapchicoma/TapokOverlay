@@ -5,6 +5,11 @@
     <email>egorr.berd@gmail.com</email>
     <name>Yahor Berdnikau</name>
   </maintainer>
+  <use>
+    <flag name="valkey">
+      Install and require a local Valkey server and enable the limiter.
+    </flag>
+  </use>
   <upstream>
     <bugs-to>https://github.com/searxng/searxng/issues</bugs-to>
     <remote-id type="github">searxng/searxng</remote-id>

@@ -27,6 +27,7 @@ S="${WORKDIR}/searxng-${MY_COMMIT}"
 LICENSE="AGPL-3+"
 SLOT="0"
 KEYWORDS="~amd64"
+IUSE="valkey"
 
 DEPEND="
 	acct-group/searxng
@@ -34,6 +35,7 @@ DEPEND="
 "
 RDEPEND="
 	${DEPEND}
+	valkey? ( dev-db/valkey )
 	$(python_gen_cond_dep '
 		dev-python/babel[${PYTHON_USEDEP}]
 		dev-python/certifi[${PYTHON_USEDEP}]
@@ -94,14 +96,39 @@ python_prepare_all() {
 }
 
 src_install() {
+	local initd="${T}/${PN}.initd"
+	local unit="${T}/${PN}.service"
+
 	distutils-r1_src_install
 
 	newconfd "${FILESDIR}/searxng.confd" searxng
-	newinitd "${FILESDIR}/searxng.initd" searxng
-	systemd_dounit "${FILESDIR}/searxng.service"
+	cp "${FILESDIR}/searxng.initd" "${initd}" || \
+		die "failed to copy OpenRC init script"
+	cp "${FILESDIR}/searxng.service" "${unit}" || \
+		die "failed to copy systemd unit"
+	if use valkey; then
+		sed -i '/need net/a\\tneed valkey' "${initd}" || \
+			die "failed to add Valkey OpenRC dependency"
+		sed -i \
+			'/^After=network.target$/a\Requires=valkey.service\nAfter=valkey.service' \
+			"${unit}" || die "failed to add Valkey systemd dependency"
+	fi
+	newinitd "${initd}" ${PN}
+	systemd_dounit "${unit}"
 
 	insinto /etc/searxng
 	newins utils/templates/etc/searxng/settings.yml settings.yml
+	if use valkey; then
+		newins searx/limiter.toml limiter.toml
+		fowners root:searxng /etc/searxng/limiter.toml
+		fperms 0640 /etc/searxng/limiter.toml
+	else
+		sed -i \
+			-e 's|^  limiter: true$|  limiter: false|' \
+			-e 's|^  url: valkey://localhost:6379/0$|  url: false|' \
+			"${ED}/etc/searxng/settings.yml" || \
+			die "failed to disable Valkey support"
+	fi
 
 	keepdir /var/lib/searxng
 	keepdir /var/log/searxng
@@ -120,6 +147,7 @@ src_install() {
 pkg_postinst() {
 	elog "SearXNG's configuration is installed in ${EROOT}/etc/searxng."
 	elog "Replace the ultrasecretkey value in settings.yml before starting it."
+	elog "Configure general.contact_url to avoid errors (default: false)."
 	elog ""
 	elog "To start:"
 	elog "  OpenRC: rc-update add searxng default && rc-service searxng start"

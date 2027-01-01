@@ -5,7 +5,7 @@ Guidance for AI coding agents working in this repository. For humans, see
 
 ## What this is
 
-TapokOverlay is a personal Gentoo ebuild overlay (`masters = gentoo`,
+TapokOverlay is a personal Gentoo ebuild overlay (`masters = gentoo guru`,
 `thin-manifests = true`) holding packages that are not in the main tree.
 
 ## First: read the gentoo-ebuilds skill
@@ -33,6 +33,9 @@ Match the neighbouring ebuilds:
   (`ACCT_GROUP_ID=-1` / `ACCT_USER_ID=-1` + `acct-user_add_deps`), one
   commit each, before the app commit
 - OpenRC and systemd files in `files/` follow `www-apps/homepage/files/`
+- For OpenRC services using `supervise-daemon`, pass environment variables
+  with `start_stop_daemon_args="-e NAME=value"`; `export NAME=value` does
+  not propagate them to the supervised process.
 - Tabs, ≤80 columns, no trailing whitespace; every fallible command gets
   `|| die "<what failed>"`
 - `metadata/pkgcheck.conf` disables some checks on purpose — respect it

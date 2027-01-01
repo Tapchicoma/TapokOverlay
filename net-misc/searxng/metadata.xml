@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+  <maintainer type="person">
+    <email>egorr.berd@gmail.com</email>
+    <name>Yahor Berdnikau</name>
+  </maintainer>
+  <upstream>
+    <bugs-to>https://github.com/searxng/searxng/issues</bugs-to>
+    <remote-id type="github">searxng/searxng</remote-id>
+  </upstream>
+</pkgmetadata>

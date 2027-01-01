@@ -1,0 +1,8 @@
+# /etc/conf.d/searxng
+# Configuration for the SearXNG OpenRC service
+
+SEARXNG_USER="searxng"
+SEARXNG_GROUP="searxng"
+SEARXNG_HOME="/var/lib/searxng"
+SEARXNG_LOG="/var/log/searxng/searxng.log"
+SEARXNG_SETTINGS_PATH="/etc/searxng/settings.yml"

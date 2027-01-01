@@ -1,0 +1,12 @@
+--- a/setup.py
++++ b/setup.py
+@@ -3,0 +4 @@
++import os
+@@ -6,2 +7,2 @@
+-from searx.version import VERSION_TAG, GIT_URL
+-from searx import get_setting
++VERSION_TAG = os.environ.get("SEARXNG_VERSION", "1.0.0")
++GIT_URL = "https://github.com/searxng/searxng"
+@@ -28 +29 @@
+-    url=get_setting('brand.docs_url'),
++    url="https://docs.searxng.org/",

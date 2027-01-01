@@ -1,0 +1,31 @@
+#!/sbin/openrc-run
+# Copyright 2027 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+description="SearXNG metasearch engine"
+command="/usr/bin/searxng-run"
+command_user="${SEARXNG_USER:-searxng}:${SEARXNG_GROUP:-searxng}"
+directory="${SEARXNG_HOME:-/var/lib/searxng}"
+output_log="${SEARXNG_LOG:-/var/log/searxng/searxng.log}"
+error_log="${output_log}"
+supervisor="supervise-daemon"
+respawn_delay="5"
+respawn_max="0"
+
+SEARXNG_SETTINGS_PATH="${SEARXNG_SETTINGS_PATH:-/etc/searxng/settings.yml}"
+start_stop_daemon_args="-e SEARXNG_SETTINGS_PATH=${SEARXNG_SETTINGS_PATH}"
+
+depend() {
+	need net
+}
+
+start_pre() {
+	if [ ! -r "${SEARXNG_SETTINGS_PATH}" ]; then
+		eerror "Missing SearXNG settings: ${SEARXNG_SETTINGS_PATH}"
+		return 1
+	fi
+
+	checkpath -d -m 0750 -o "${command_user}" "${directory}"
+	checkpath -d -m 0750 -o "${command_user}" "${output_log%/*}"
+	checkpath -f -m 0640 -o "${command_user}" "${output_log}"
+}

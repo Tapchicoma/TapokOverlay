@@ -1,0 +1,8 @@
+--- a/versioneer.py
++++ b/versioneer.py
+@@ -346 +346 @@
+-    parser = configparser.SafeConfigParser()
++    parser = configparser.ConfigParser()
+@@ -348 +348 @@
+-        parser.readfp(f)
++        parser.read_file(f)

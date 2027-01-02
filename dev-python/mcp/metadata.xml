@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "http://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+  <maintainer type="person">
+    <email>egorr.berd@gmail.com</email>
+    <name>Yahor Berdnikau</name>
+  </maintainer>
+  <use>
+    <flag name="cli">Install dependencies required for the CLI</flag>
+  </use>
+  <upstream>
+    <remote-id type="github">modelcontextprotocol/python-sdk</remote-id>
+    <remote-id type="pypi">mcp</remote-id>
+  </upstream>
+</pkgmetadata>

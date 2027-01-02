@@ -1,0 +1,10 @@
+--- a/deploy/docker/utils.py
++++ b/deploy/docker/utils.py
+@@ -113,3 +113,6 @@
+-    config_path = Path(__file__).parent / "config.yml"
++    config_path = Path(
++        os.environ.get("CRAWL4AI_CONFIG",
++                       Path(__file__).parent / "config.yml")
++    )
+     with open(config_path, "r") as config_file:
+         user_config = yaml.safe_load(config_file) or {}

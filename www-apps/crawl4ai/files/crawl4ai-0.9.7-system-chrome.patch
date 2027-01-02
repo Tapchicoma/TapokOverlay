@@ -1,0 +1,12 @@
+--- a/deploy/docker/server.py
++++ b/deploy/docker/server.py
+@@ -10,7 +10,9 @@
+ from crawler_pool import get_crawler, release_crawler, close_all, janitor
+ from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig
+ from crawl4ai.async_configs import Provenance, UntrustedConfigError
+ from crawl4ai.__version__ import __version__
++# Use the system Google Chrome package instead of downloading a browser.
++BrowserConfig.set_defaults(chrome_channel="chrome", channel="chrome")
+ from auth import (
+     create_access_token, get_token_dependency, TokenRequest,
+     constant_time_eq, resolve_secret_key,

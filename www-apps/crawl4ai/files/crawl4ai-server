@@ -1,0 +1,32 @@
+#!/bin/sh
+# Start the API without the Docker supervisor or an in-container Redis.
+
+: "${CRAWL4AI_PORT:=11235}"
+if [ -n "${CRAWL4AI_API_TOKEN:-}" ] ||
+	[ "${CRAWL4AI_JWT_ENABLED:-false}" = "true" ]; then
+	: "${GUNICORN_BIND:=[::]:${CRAWL4AI_PORT}}"
+else
+	GUNICORN_BIND="127.0.0.1:${CRAWL4AI_PORT}"
+fi
+
+export GUNICORN_BIND
+export CRAWL4AI_CONFIG="${CRAWL4AI_CONFIG:-/etc/crawl4ai/config.yml}"
+: "${CRAWL4AI_ARTIFACT_DIR:=/var/lib/crawl4ai/outputs}"
+export CRAWL4AI_ARTIFACT_DIR
+export CRAWL4_AI_BASE_DIRECTORY="${CRAWL4_AI_BASE_DIRECTORY:-/var/lib/crawl4ai}"
+export HOME="${CRAWL4AI_HOME:-/var/lib/crawl4ai}"
+PYTHONPATH="/usr/share/crawl4ai${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+
+exec /usr/bin/python3.13 -m gunicorn \
+	--bind "${GUNICORN_BIND}" \
+	--workers 1 \
+	--threads 4 \
+	--timeout 1800 \
+	--graceful-timeout 30 \
+	--keep-alive 300 \
+	--log-level info \
+	--limit-request-line 8190 \
+	--limit-request-fields 100 \
+	--worker-class uvicorn.workers.UvicornWorker \
+	server:app

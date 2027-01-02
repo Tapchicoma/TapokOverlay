@@ -1,0 +1,29 @@
+[Unit]
+Description=Crawl4AI self-hosted scraping API
+After=network.target redis.service
+Requires=redis.service
+
+[Service]
+Type=simple
+User=crawl4ai
+Group=crawl4ai
+WorkingDirectory=/usr/share/crawl4ai
+EnvironmentFile=/etc/conf.d/crawl4ai
+Environment=CRAWL4AI_CONFIG=/etc/crawl4ai/config.yml
+Environment=CRAWL4AI_PORT=11235
+Environment=HOME=/var/lib/crawl4ai
+Environment=CRAWL4_AI_BASE_DIRECTORY=/var/lib/crawl4ai
+Environment=CRAWL4AI_ARTIFACT_DIR=/var/lib/crawl4ai/outputs
+Environment=PYTHONPATH=/usr/share/crawl4ai
+ExecStart=/usr/libexec/crawl4ai/server
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/crawl4ai
+
+[Install]
+WantedBy=multi-user.target

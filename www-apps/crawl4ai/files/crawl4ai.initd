@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+# Copyright 2027 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+description="Crawl4AI self-hosted scraping API"
+command="/usr/libexec/crawl4ai/server"
+command_user="${CRAWL4AI_USER:-crawl4ai}:${CRAWL4AI_GROUP:-crawl4ai}"
+directory="/usr/share/crawl4ai"
+supervisor="supervise-daemon"
+respawn_delay="5"
+respawn_max="0"
+
+CRAWL4AI_CONFIG="${CRAWL4AI_CONFIG:-/etc/crawl4ai/config.yml}"
+CRAWL4AI_PORT="${CRAWL4AI_PORT:-11235}"
+start_stop_daemon_args="-e CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN} \
+	-e CRAWL4AI_CONFIG=${CRAWL4AI_CONFIG} -e CRAWL4AI_PORT=${CRAWL4AI_PORT} \
+	-e HOME=/var/lib/crawl4ai \
+	-e CRAWL4_AI_BASE_DIRECTORY=/var/lib/crawl4ai \
+	-e CRAWL4AI_ARTIFACT_DIR=/var/lib/crawl4ai/outputs \
+	-e GUNICORN_BIND=${GUNICORN_BIND} \
+	-e CRAWL4AI_JWT_ENABLED=${CRAWL4AI_JWT_ENABLED:-false}"
+
+depend() {
+	need net redis
+}
+
+start_pre() {
+	if [ ! -r "${CRAWL4AI_CONFIG}" ]; then
+		eerror "Missing Crawl4AI configuration: ${CRAWL4AI_CONFIG}"
+		return 1
+	fi
+
+	checkpath -d -m 0750 -o "${command_user}" /var/lib/crawl4ai
+	checkpath -d -m 0750 -o "${command_user}" /var/lib/crawl4ai/.crawl4ai
+	checkpath -d -m 0700 -o "${command_user}" /var/lib/crawl4ai/outputs
+}

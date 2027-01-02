@@ -1,0 +1,13 @@
+# User and group the service runs as
+CRAWL4AI_USER="crawl4ai"
+CRAWL4AI_GROUP="crawl4ai"
+
+CRAWL4AI_CONFIG="/etc/crawl4ai/config.yml"
+CRAWL4AI_PORT="11235"
+
+# Set a random token before exposing the API on a non-loopback address.
+CRAWL4AI_API_TOKEN=""
+
+# Optional override; by default the launcher uses [::]:11235 when a token
+# is set and 127.0.0.1:11235 otherwise.
+#GUNICORN_BIND="[::]:11235"

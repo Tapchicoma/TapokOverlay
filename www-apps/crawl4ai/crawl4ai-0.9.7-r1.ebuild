@@ -5,7 +5,7 @@ EAPI=8
 
 DISTUTILS_USE_PEP517=setuptools
 DISTUTILS_SINGLE_IMPL=1
-PYTHON_COMPAT=( python3_13 )
+PYTHON_COMPAT=( python3_{13..14} )
 
 inherit distutils-r1 systemd
 
@@ -110,6 +110,8 @@ python_prepare_all() {
 }
 
 src_install() {
+	local server="${T}/crawl4ai-server"
+
 	distutils-r1_src_install
 
 	insinto /usr/share/${PN}
@@ -124,7 +126,11 @@ src_install() {
 	fperms 0640 /etc/${PN}/config.yml
 
 	exeinto /usr/libexec/${PN}
-	newexe "${FILESDIR}/${PN}-server" server
+	sed "s|@PYTHON@|${PYTHON}|" \
+		"${FILESDIR}/${PN}-server" > "${server}" ||
+		die "failed to prepare the server launcher"
+	newexe "${server}" server ||
+		die "failed to install the server launcher"
 
 	keepdir /var/lib/${PN}/.crawl4ai
 	keepdir /var/lib/${PN}/outputs

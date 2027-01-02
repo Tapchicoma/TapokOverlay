@@ -1,0 +1,20 @@
+--- a/limits/util.py
++++ b/limits/util.py
+@@ -5,7 +5,7 @@
+ import sys
+ from typing import Any, Dict, List, Type
+ 
+-import pkg_resources
++from importlib.resources import files
+ 
+ from .errors import ConfigurationError
+ from .limits import GRANULARITIES, RateLimitItem
+@@ -77,7 +77,7 @@
+ 
+ 
+ def get_package_data(path: str) -> bytes:
+-    return pkg_resources.resource_string(__name__, path)
++    return files(__package__).joinpath(path).read_bytes()
+ 
+ 
+ def parse_many(limit_string: str) -> List[RateLimitItem]:

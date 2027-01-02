@@ -21,10 +21,7 @@ KEYWORDS="~amd64"
 
 PATCHES=(
 	"${FILESDIR}/limits-2.4.0-versioneer-configparser.patch"
+	"${FILESDIR}/limits-2.4.0-importlib-resources.patch"
 )
 
-# pkg_resources was split out of setuptools in version 82.
-RDEPEND="
-	dev-python/setuptools[${PYTHON_USEDEP}]
-	<dev-python/setuptools-82[${PYTHON_USEDEP}]
-"
+RDEPEND="dev-python/setuptools[${PYTHON_USEDEP}]"
